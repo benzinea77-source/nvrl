@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NVRL — dice intelligence</title>
+<meta name="description" content="NVRL tracks dice history, checks for bias, and shows the real odds behind every color." />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+</head>
+<body data-accent="red">
+<div class="bg" aria-hidden="true">
+  <div class="orb orb-red"></div>
+  <div class="orb orb-steel"></div>
+  <div class="grain"></div>
+</div>
+
+<header class="topbar">
+  <button class="corner corner-left" id="profileBtn" aria-expanded="false" aria-controls="profileDrawer">
+    <span class="avatar" id="avatarChip">?</span>
+    <span class="corner-text">
+      <span class="corner-kicker">Profile</span>
+      <span class="corner-name" id="cornerName">Guest</span>
+    </span>
+  </button>
+
+  <a class="brand" href="/" aria-label="NVRL home">
+    <span class="logo-wrap">
+      <svg class="logo-swoosh" viewBox="0 0 600 200" aria-hidden="true">
+        <path d="M470 34 C 540 6 596 24 588 54 C 582 78 520 70 462 98" />
+        <path d="M120 168 C 44 190 10 172 22 146 C 34 120 96 128 150 100" />
+      </svg>
+      <span class="logo-text">NVRL</span>
+    </span>
+    <span class="brand-sub">DICE INTELLIGENCE</span>
+  </a>
+
+  <button class="corner corner-right" id="menuBtn" aria-expanded="false" aria-controls="menuDrawer">
+    <span class="corner-text align-right">
+      <span class="corner-kicker">Sections</span>
+      <span class="corner-name">Menu</span>
+    </span>
+    <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+</header>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer drawer-left" id="profileDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Profile</h2>
+    <button class="icon-btn" data-close-drawer aria-label="Close profile">×</button>
+  </div>
+
+  <div id="profileLoggedOut" class="drawer-body">
+    <p class="muted small">Sign in to save dice history, predictions and your profile.</p>
+    <button class="btn primary wide" id="openAuthBtn">Sign in or create account</button>
+    <a class="btn ghost wide" href="/api/auth/discord/start">Continue with Discord</a>
+    <div class="session-card">
+      <p class="session-title">Tool access</p>
+      <p class="fine">The color tool opens for members of the NVRL Discord server. Join, then sign in with Discord.</p>
+    </div>
+  </div>
+
+  <div id="profileLoggedIn" class="drawer-body" hidden>
+    <div class="profile-identity">
+      <span class="avatar big" id="profileAvatar">N</span>
+      <div>
+        <p class="profile-name" id="profileName">—</p>
+        <p class="profile-mail" id="profileEmail">—</p>
+      </div>
+    </div>
+
+    <div class="badge-row" id="profileBadges"></div>
+
+    <label class="field">
+      <span>Username</span>
+      <input id="usernameInput" maxlength="20" autocomplete="username" />
+    </label>
+
+    <label class="field">
+      <span>Bio</span>
+      <textarea id="bioInput" maxlength="160" rows="3" placeholder="One line about you."></textarea>
+    </label>
+
+    <div class="field">
+      <span>Accent</span>
+      <div class="swatches" id="accentSwatches">
+        <button class="swatch sw-red" data-accent="red" aria-label="Red accent"></button>
+        <button class="swatch sw-crimson" data-accent="crimson" aria-label="Crimson accent"></button>
+        <button class="swatch sw-chrome" data-accent="chrome" aria-label="Chrome accent"></button>
+        <button class="swatch sw-steel" data-accent="steel" aria-label="Steel accent"></button>
+      </div>
+    </div>
+
+    <button class="btn primary wide" id="saveProfileBtn">Save profile</button>
+
+    <div class="session-card">
+      <p class="session-title">This session</p>
+      <dl>
+        <div><dt>IP</dt><dd id="sessionIp">—</dd></div>
+        <div><dt>Device</dt><dd id="sessionUa">—</dd></div>
+        <div><dt>Started</dt><dd id="sessionSince">—</dd></div>
+      </dl>
+      <p class="fine">We keep your email, IP address and browser string to protect the site.</p>
+    </div>
+
+    <button class="btn ghost wide" id="logoutBtn">Sign out</button>
+  </div>
+</aside>
+
+<aside class="drawer drawer-right" id="menuDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Menu</h2>
+    <button class="icon-btn" data-close-drawer aria-label="Close menu">×</button>
+  </div>
+  <nav class="menu-list">
+    <a href="#tracker" data-tab="tracker"><span>01</span> Tracker</a>
+    <a href="#tool" data-tab="tool"><span>02</span> Color tool</a>
+    <a href="#predictions" data-tab="predictions"><span>03</span> Prediction history</a>
+    <a href="#stats" data-tab="stats"><span>04</span> Statistics</a>
+    <a href="#fairness" data-tab="fairness"><span>05</span> Provably fair</a>
+    <a href="/admin"><span>06</span> Admin panel</a>
+  </nav>
+  <div class="menu-note">
+    <p class="menu-note-title">Read this first</p>
+    <p>Every die has six equally likely colors. No history changes the next roll. The tool applies a rule you can test — it does not raise your odds.</p>
+  </div>
+</aside>
+
+<main class="shell">
+  <section class="hero">
+    <p class="eyebrow">ONLINE DICE · TRACKER AND COLOUR TOOL</p>
+    <h1>Read the board.<br /><span class="chrome-text">Not the future.</span></h1>
+    <p class="lede">
+      NVRL keeps your rolls, checks them for bias and runs the same pattern rule that the old
+      idea used — with the numbers shown, not promised.
+    </p>
+    <div class="truth-strip">
+      <div class="truth"><b>16.67%</b><span>one colour, one die</span></div>
+      <div class="truth"><b>51.77%</b><span>a chosen colour on 1 of 4 dice</span></div>
+      <div class="truth"><b>0%</b><span>edge from past rolls</span></div>
+    </div>
+  </section>
+
+  <nav class="section-tabs" id="sectionTabs" aria-label="Sections">
+    <button class="section-tab active" data-tab="tracker">Tracker</button>
+    <button class="section-tab" data-tab="tool">Colour tool</button>
+    <button class="section-tab" data-tab="predictions">Predictions</button>
+    <button class="section-tab" data-tab="stats">Statistics</button>
+    <button class="section-tab" data-tab="fairness">Fairness</button>
+  </nav>
+
+  <!-- tracker -->
+  <section class="view" id="viewTracker">
+    <div class="panel board">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title"><span>01</span> Log a roll</h2>
+          <p>Click a die to change its colour. Six clicks cycle back to red.</p>
+        </div>
+        <span class="pill" id="savedPill">Local</span>
+      </div>
+
+      <div class="dice-scroll">
+        <div class="dice-row" id="diceRow"></div>
+      </div>
+      <p class="swipe-hint">Swipe the dice row to reach all four dice.</p>
+
+      <div class="board-actions">
+        <button class="btn primary" id="logBtn">Log roll</button>
+        <button class="btn ghost" id="undoBtn">Undo</button>
+        <button class="btn ghost danger" id="clearBtn">Clear rolls</button>
+        <span class="hint" id="logHint" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title"><span>02</span> Last rolls</h2><p>Newest first.</p></div>
+          <span class="pill" id="historyCount">0 rolls</span>
+        </div>
+        <div class="history" id="historyList">
+          <p class="empty">No rolls yet. Log one above.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title"><span>03</span> Board read</h2><p>A quick look at the current spread.</p></div>
+          <span class="pill" id="diceCount">0 dice</span>
+        </div>
+        <div class="freq-list" id="freqList"></div>
+        <div class="stat-row">
+          <div class="stat">
+            <span class="stat-label">Current run</span>
+            <b id="streakValue">—</b>
+            <span class="stat-note">Same colour in a row.</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Longest gap</span>
+            <b id="gapValue">—</b>
+            <span class="stat-note">Dice since a colour last showed.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- colour tool -->
+  <section class="view" id="viewTool" hidden>
+    <div class="grid tool-grid">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title"><span>04</span> Colour tool</h2>
+            <p>Enter the last three dice, then read the rule's pick.</p>
+          </div>
+          <span class="pill" id="toolUses">0 uses</span>
+        </div>
+
+        <div class="gate" id="gateBox" hidden>
+          <p class="gate-title">Discord members only</p>
+          <p class="gate-text" id="gateText">Sign in with Discord to open the tool.</p>
+          <p class="fine" id="gateMeta" hidden></p>
+          <div class="gate-actions">
+            <a class="btn primary" href="/api/auth/discord/start">Sign in with Discord</a>
+            <a class="btn ghost" id="inviteBtn" href="https://discord.gg/mKt6MCPyn5" target="_blank" rel="noopener">Join the server</a>
+            <button class="btn ghost" id="gateRecheckBtn" hidden>Check again</button>
+          </div>
+        </div>
+
+        <div class="selects" id="colorSelects"></div>
+
+        <button class="btn primary" id="predictBtn">Read next colour</button>
+
+        <div class="result-card" id="resultCard" aria-live="polite">
+          <p class="result-kicker">Result</p>
+          <p class="result-value" id="resultValue">—</p>
+          <p class="result-rule" id="resultRule">Pick three colours to start.</p>
+        </div>
+
+        <p class="fine">
+          The rule is the idea from the userscript: if two colours repeat, it picks the colour missing from
+          the set; if all three differ, it picks your least seen colour. It never beats 1 in 6. Every use
+          is saved, so you can judge it on your own results.
+        </p>
+      </section>
+
+      <aside class="panel side-panel">
+        <h2 class="panel-title"><span>05</span> What the rule can do</h2>
+        <div class="metric-row two">
+          <div class="metric"><b>1 / 6</b><span>chance per colour</span></div>
+          <div class="metric"><b>16.67%</b><span>long-run hit rate</span></div>
+        </div>
+        <p class="prose">
+          A rule can look strong on a short run. Six colours mean roughly one hit in six even when the rule
+          is empty. Use the prediction history tab to compare your own hit rate with 16.67%.
+        </p>
+        <div class="callout">
+          <p class="callout-title">Discord gate</p>
+          <p class="fine">
+            The tool checks your Discord account against the NVRL server when you sign in, and again every
+            few minutes. If you leave the server, the tool locks again until you join and sign in once more.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- predictions -->
+  <section class="view" id="viewPredictions" hidden>
+    <div class="grid two">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title"><span>06</span> Prediction history</h2>
+            <p>Every use of the colour tool, newest first.</p>
+          </div>
+          <span class="pill" id="predCount">0 uses</span>
+        </div>
+        <div class="history pred-list" id="predList">
+          <p class="empty">No predictions yet. Open the colour tool.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title"><span>07</span> Your numbers</h2><p>Uses, colours and the honest baseline.</p></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric"><b id="predTotal">0</b><span>uses</span></div>
+          <div class="metric"><b id="predTop">—</b><span>most picked</span></div>
+          <div class="metric"><b id="predDays">—</b><span>last use</span></div>
+        </div>
+        <div class="freq-list" id="predFreq"></div>
+        <button class="btn ghost danger wide" id="clearPredsBtn">Clear prediction history</button>
+      </section>
+    </div>
+  </section>
+
+  <!-- statistics -->
+  <section class="view" id="viewStats" hidden>
+    <div class="grid two">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title"><span>08</span> Distribution</h2><p>Every die you logged, by colour.</p></div>
+          <span class="pill" id="diceCount2">0 dice</span>
+        </div>
+        <div class="freq-list" id="freqList2"></div>
+        <div class="stat-row">
+          <div class="stat">
+            <span class="stat-label">Chi-square</span>
+            <b id="chiValue">—</b>
+            <span class="stat-note" id="chiNote">Add 30 or more dice.</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Current run</span>
+            <b id="streakValue2">—</b>
+            <span class="stat-note">Same colour in a row.</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Longest gap</span>
+            <b id="gapValue2">—</b>
+            <span class="stat-note">Dice since a colour last showed.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="backtest">
+        <div class="panel-head">
+          <div><h2 class="panel-title"><span>09</span> Edge test</h2><p>The best historical rule, replayed on your history.</p></div>
+          <span class="pill" id="verdictPill">No data</span>
+        </div>
+        <p class="muted small" id="backtestRule">Rule: pick the colour with the highest count so far.</p>
+        <div class="metric-row">
+          <div class="metric"><b id="btHits">—</b><span>hits</span></div>
+          <div class="metric"><b id="btTrials">—</b><span>rolls tested</span></div>
+          <div class="metric"><b id="btRate">—</b><span>hit rate</span></div>
+          <div class="metric"><b id="btChance">16.67%</b><span>pure chance</span></div>
+        </div>
+        <div class="verdict" id="verdictBox">
+          Log ten or more rolls. This panel shows if the fitted rule beats chance, or if it only fits noise.
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- fairness -->
+  <section class="view" id="viewFairness" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2 class="panel-title"><span>10</span> Provably fair, so not predictable</h2><p>Why a predictor cannot work on this game.</p></div>
+      </div>
+      <div class="grid two inner">
+        <ol class="steps">
+          <li>
+            <b>The house picks a server seed and shows its hash.</b>
+            The hash is published before the round, so the result is fixed in advance.
+          </li>
+          <li>
+            <b>You pick a client seed.</b>
+            The outcome comes from an HMAC of server seed, client seed and a counter (the nonce).
+          </li>
+          <li>
+            <b>HMAC-SHA256 output looks like random bits.</b>
+            With no server seed, each colour is 1/6. No amount of past rolls narrows that.
+          </li>
+          <li>
+            <b>The server seed is revealed after the round.</b>
+            Then you can check the result, but the bet is already placed.
+          </li>
+        </ol>
+        <div class="odds-box">
+          <p class="odds-title">Your chance to see one colour</p>
+          <label class="field">
+            <span>Dice in the roll</span>
+            <input type="range" id="diceRange" min="1" max="4" value="4" />
+          </label>
+          <p class="odds-value"><b id="oddsValue">51.77%</b><span id="oddsNote">on at least one of 4 dice</span></p>
+          <p class="fine">
+            A 6× payout pays 500% profit on a single die, so the break-even chance is 16.67%. You get exactly
+            that. When the payout is lower than 6×, the house edge is already inside the bet.
+          </p>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="foot-logo">NVRL</span>
+  <p>
+    NVRL is a statistics and record tool. It does not predict dice. No rule can beat a provably-fair RNG.
+    If gambling costs you more than you can lose, stop and get help.
+  </p>
+</footer>
+
+<div class="modal" id="authModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card">
+    <button class="icon-btn modal-close" id="authClose" aria-label="Close">×</button>
+    <p class="eyebrow">NVRL ACCOUNT</p>
+    <h2 id="authTitle">Sign in</h2>
+    <div class="tabs">
+      <button class="tab active" data-mode="login">Sign in</button>
+      <button class="tab" data-mode="register">Create account</button>
+    </div>
+    <form id="authForm" autocomplete="on">
+      <label class="field" id="usernameField" hidden>
+        <span>Username</span>
+        <input type="text" id="authUsername" maxlength="20" autocomplete="username" />
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" id="authEmail" required maxlength="160" autocomplete="email" />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="authPassword" required minlength="8" autocomplete="current-password" />
+      </label>
+      <p class="form-error" id="authError" role="alert"></p>
+      <button class="btn primary wide" type="submit" id="authSubmit">Sign in</button>
+    </form>
+    <div class="modal-alt">
+      <span>or</span>
+      <a class="btn ghost wide" href="/api/auth/discord/start">Continue with Discord</a>
+    </div>
+    <p class="fine">
+      We store your email, IP address and browser string. This is how we keep the site safe and block abuse.
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
