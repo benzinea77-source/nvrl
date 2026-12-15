@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NVRL — admin</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/admin.css" />
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+</head>
+<body data-accent="red">
+<div class="bg" aria-hidden="true">
+  <div class="orb orb-red"></div>
+  <div class="orb orb-steel"></div>
+  <div class="grain"></div>
+</div>
+
+<header class="topbar admin-top">
+  <a class="brand" href="/" aria-label="NVRL home">
+    <span class="logo-wrap">
+      <svg class="logo-swoosh" viewBox="0 0 600 200" aria-hidden="true">
+        <path d="M470 34 C 540 6 596 24 588 54 C 582 78 520 70 462 98" />
+        <path d="M120 168 C 44 190 10 172 22 146 C 34 120 96 128 150 100" />
+      </svg>
+      <span class="logo-text">NVRL</span>
+    </span>
+    <span class="brand-sub">CONTROL ROOM</span>
+  </a>
+  <div class="admin-bar-actions">
+    <span class="admin-who" id="adminWho">Not signed in</span>
+    <button class="btn ghost small" id="refreshBtn" hidden>Refresh</button>
+    <button class="btn ghost small" id="adminLogoutBtn" hidden>Sign out</button>
+  </div>
+</header>
+
+<main class="admin-main">
+
+  <section class="panel login-panel" id="loginPanel">
+    <p class="eyebrow">RESTRICTED</p>
+    <h1 class="admin-h1">Control room</h1>
+    <p class="muted small">Owner and admin accounts only. Every attempt is logged.</p>
+    <form id="adminForm" class="admin-form">
+      <label class="field">
+        <span>Admin email</span>
+        <input type="email" id="adminEmail" required autocomplete="username" />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="adminPass" required autocomplete="current-password" />
+      </label>
+      <p class="form-error" id="adminError" role="alert"></p>
+      <button class="btn primary wide" type="submit">Unlock panel</button>
+    </form>
+    <p class="fine">Failed attempts are logged with the IP address and browser string.</p>
+  </section>
+
+  <div id="adminApp" hidden>
+    <nav class="tabs admin-tabs" id="adminTabs" aria-label="Admin sections">
+      <button class="tab active" data-view="overview">Overview</button>
+      <button class="tab" data-view="users">People</button>
+      <button class="tab" data-view="security">Security</button>
+      <button class="tab" data-view="events">Event log</button>
+      <button class="tab" data-view="team" id="teamTab" hidden>Team</button>
+    </nav>
+
+    <!-- overview -->
+    <section class="view" id="viewOverview">
+      <div class="kpi-grid">
+        <div class="kpi"><span>Accounts</span><b id="kpiUsers">0</b></div>
+        <div class="kpi"><span>Active today</span><b id="kpiActive">0</b></div>
+        <div class="kpi"><span>Sessions</span><b id="kpiSessions">0</b></div>
+        <div class="kpi"><span>Blocked IPs</span><b id="kpiBans">0</b></div>
+        <div class="kpi"><span>Rolls</span><b id="kpiRolls">0</b></div>
+        <div class="kpi"><span>Predictions</span><b id="kpiPreds">0</b></div>
+        <div class="kpi"><span>Discord members</span><b id="kpiMembers">0</b></div>
+        <div class="kpi"><span>Blocked users</span><b id="kpiBlockedUsers">0</b></div>
+      </div>
+
+      <div class="grid two">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Security score</h2><p>Live posture from the last hour of traffic.</p></div>
+            <span class="pill" id="ovSecPill">—</span>
+          </div>
+          <div class="score-row">
+            <div class="score-ring" id="ovScoreRing"><span id="ovScore">—</span></div>
+            <div class="score-side">
+              <p class="score-grade" id="ovGrade">—</p>
+              <p class="fine" id="ovScoreNote">Loading check list…</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Latest events</h2><p>Sign-ins, blocks and limits.</p></div>
+            <button class="icon-btn" id="goEvents" aria-label="Open event log">→</button>
+          </div>
+          <div class="mini-list" id="ovEvents"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- people -->
+    <section class="view" id="viewUsers" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>People who signed in</h2><p>Username, email, IP address, device and activity.</p></div>
+          <input type="text" id="userSearch" placeholder="Search username, email or IP" class="admin-search" />
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>User</th><th>Discord</th><th>IP</th><th>Sign-ins</th><th>Last seen</th><th>Rolls</th><th>Uses</th><th>State</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="userTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- security -->
+    <section class="view" id="viewSecurity" hidden>
+      <div class="grid two">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Posture</h2><p>Checks that run on every request.</p></div>
+            <span class="pill" id="secPill">—</span>
+          </div>
+          <div class="score-row">
+            <div class="score-ring" id="secRing"><span id="secScore">—</span></div>
+            <div class="score-side">
+              <p class="score-grade" id="secGrade">—</p>
+              <p class="fine" id="secCounts">—</p>
+            </div>
+          </div>
+          <div class="checks" id="secChecks"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Suspicious IPs</h2><p>Failed sign-ins and rate-limit hits.</p></div>
+          </div>
+          <div class="table-wrap short">
+            <table class="admin-table">
+              <thead><tr><th>IP</th><th>Hits</th><th>Last</th><th></th></tr></thead>
+              <tbody id="suspTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>IP bans</h2><p>A banned address gets a 403 on every page.</p></div>
+          <span class="pill" id="banCount">0</span>
+        </div>
+        <form class="ban-form" id="banForm">
+          <input type="text" id="banIp" placeholder="IP address, for example 203.0.113.7" required />
+          <input type="text" id="banReason" placeholder="Reason (optional)" maxlength="120" />
+          <button class="btn primary" type="submit">Ban IP</button>
+        </form>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>IP</th><th>Reason</th><th>When</th><th>By</th><th></th></tr></thead>
+            <tbody id="banTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- events -->
+    <section class="view" id="viewEvents" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Event log</h2><p>Newest first. Kept in data/db.json.</p></div>
+          <span class="pill" id="eventCount">0</span>
+        </div>
+        <div class="table-wrap tall">
+          <table class="admin-table">
+            <thead><tr><th>When</th><th>Type</th><th>Email</th><th>IP</th><th>Detail</th></tr></thead>
+            <tbody id="eventTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- team -->
+    <section class="view" id="viewTeam" hidden>
+      <div class="grid two">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Team</h2><p>The owner account is fixed. Admins get the same panel, without this tab.</p></div>
+          </div>
+          <div class="table-wrap short">
+            <table class="admin-table team-table">
+              <thead><tr><th>Email</th><th>Role</th><th>Added</th><th>Last seen</th><th></th></tr></thead>
+              <tbody id="teamTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Add an admin</h2><p>Owner only.</p></div>
+          </div>
+          <form id="teamForm">
+            <label class="field">
+              <span>Email</span>
+              <input type="email" id="teamEmail" required />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" id="teamPass" required minlength="10" />
+            </label>
+            <p class="form-error" id="teamError" role="alert"></p>
+            <button class="btn primary wide" type="submit">Create admin</button>
+          </form>
+          <p class="fine">Admins can see people, block users, ban IPs and read the log. Only the owner can add or remove admins.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/admin.js"></script>
+</body>
+</html>
