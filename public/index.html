@@ -242,9 +242,10 @@
         </div>
 
         <p class="fine">
-          The rule is the idea from the userscript: if two colours repeat, it picks the colour missing from
-          the set; if all three differ, it picks your least seen colour. It never beats 1 in 6. Every use
-          is saved, so you can judge it on your own results.
+          The rule blends five signals used in open-source dice trackers: the userscript repeat rule (two
+          matching colours pick the missing one), pattern match on earlier rolls, hot colour, overdue
+          colour and recency-weighted frequency. It is still a guess: every colour stays 1 in 6 on a fair
+          roll. Every use is saved, so you can judge it on your own results.
         </p>
       </section>
 
@@ -333,7 +334,7 @@
           <div><h2 class="panel-title"><span>09</span> Edge test</h2><p>The best historical rule, replayed on your history.</p></div>
           <span class="pill" id="verdictPill">No data</span>
         </div>
-        <p class="muted small" id="backtestRule">Rule: pick the colour with the highest count so far.</p>
+        <p class="muted small" id="backtestRule">Rule: the same five-signal blend the colour tool uses, replayed on your saved rolls.</p>
         <div class="metric-row">
           <div class="metric"><b id="btHits">—</b><span>hits</span></div>
           <div class="metric"><b id="btTrials">—</b><span>rolls tested</span></div>
@@ -433,6 +434,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/predict.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
