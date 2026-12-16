@@ -1,0 +1,22 @@
+name = "nvrl"
+main = "worker.js"
+account_id = "b7638e3a90abced6b4478c2afadc34d9"
+compatibility_date = "2026-12-14"
+
+# Static pages are served from the GitHub repo (public/) and cached at the edge.
+# Accounts, sessions, rolls and predictions live in one Durable Object (SQLite storage).
+
+[[durable_objects.bindings]]
+name = "NVRL_STORE"
+class_name = "NvrlStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NvrlStore"]
+
+# Optional vars (set secrets with: npx wrangler secret put NAME)
+# [vars]
+# ADMIN_EMAIL = "admin@nvrl.io"
+# DISCORD_CLIENT_ID = "1582105791555698810"
+# DISCORD_GUILD_ID = "1545177744864706662"
+# DISCORD_INVITE = "https://discord.gg/mKt6MCPyn5"
