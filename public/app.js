@@ -250,21 +250,30 @@ function renderStats() {
 
 function backtest() {
   const rolls = state.rolls;
+  const predict = window.NVRLPredict ? window.NVRLPredict.predictColor : null;
   let hits = 0;
   let trials = 0;
+  let chanceSum = 0;
+  const prior = [];
+  const stream = [];
 
-  for (let r = 3; r < rolls.length; r += 1) {
-    const counts = new Array(COLORS.length).fill(0);
-    for (let k = 0; k < r; k += 1) for (const c of rolls[k].row) counts[c] += 1;
-    if (r * 4 < 8) continue;
-    let pick = 0;
-    for (let c = 1; c < counts.length; c += 1) if (counts[c] > counts[pick]) pick = c;
-    trials += 1;
-    if (rolls[r].row.includes(pick)) hits += 1;
+  for (let r = 0; r < rolls.length; r += 1) {
+    const roll = rolls[r];
+    const row = Array.isArray(roll.row) ? roll.row : [];
+    if (predict && stream.length >= 3 && row.length) {
+      const inputs = stream.slice(-3).map((c) => KEYS[c] || 'red');
+      const result = predict(inputs, prior);
+      const guessIndex = KEYS.indexOf(result.guess);
+      trials += 1;
+      chanceSum += 1 - (5 / 6) ** row.length;
+      if (row.includes(guessIndex)) hits += 1;
+    }
+    prior.push(roll);
+    stream.push(...row);
   }
 
   const rate = trials ? hits / trials : null;
-  const chance = 1 - (5 / 6) ** 4;
+  const chance = trials ? chanceSum / trials : 1 - (5 / 6) ** 4;
   const se = trials ? Math.sqrt((chance * (1 - chance)) / trials) : 0;
   const z = trials ? (rate - chance) / se : 0;
 
@@ -280,7 +289,7 @@ function backtest() {
   if (trials < 10) {
     pill.textContent = 'No data';
     pill.className = 'pill';
-    box.textContent = 'Log ten or more rolls. This panel shows if the fitted rule beats chance, or if it only fits noise.';
+    box.textContent = 'Log ten or more rolls. This panel shows if the tool rule beats chance, or if it only fits noise.';
     return;
   }
 
