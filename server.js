@@ -4,11 +4,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { predictColor } = require('./public/predict.js');
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const DATA_DIR = path.join(ROOT, 'data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@nvrl.io').toLowerCase();
@@ -569,40 +570,7 @@ function sendFile(res, filePath, status = 200) {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* the color rule (same idea as the userscript, one step stronger)     */
-/* ------------------------------------------------------------------ */
-
-function predictColor(inputs, history) {
-  const counts = {};
-  for (const c of COLORS) counts[c] = 0;
-  for (const c of inputs) counts[c] += 1;
-
-  const majority = COLORS.find((c) => counts[c] >= 2);
-  if (majority) {
-    const missing = COLORS.find((c) => counts[c] === 0);
-    return { guess: missing || majority, rule: 'repeat pattern: picks the color missing from the set' };
-  }
-
-  /* All three differ. Use the color with the lowest count in saved history. */
-  const tally = {};
-  for (const c of COLORS) tally[c] = 0;
-  for (const row of Array.isArray(history) ? history : []) {
-    for (const v of row.row || []) {
-      const color = COLORS[v];
-      if (color) tally[color] += 1;
-    }
-  }
-  let pick = null;
-  let lowest = Infinity;
-  for (const c of COLORS) {
-    if (tally[c] < lowest) {
-      lowest = tally[c];
-      pick = c;
-    }
-  }
-  return { guess: pick || 'red', rule: 'cold color: picks the least seen color in your history' };
-}
+/* The colour rule lives in public/predict.js so the server and the page share it. */
 
 /* ------------------------------------------------------------------ */
 /* api                                                               */
@@ -967,6 +935,8 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, {
       guess: result.guess,
       rule: result.rule,
+      signals: result.signals,
+      agreement: result.agreement,
       used: list.length,
       predictions: list,
       chance: 1 / 6,
